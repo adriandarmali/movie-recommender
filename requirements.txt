@@ -1,0 +1,8 @@
+ollama
+pandas
+numpy
+sentence-transformers
+fastapi
+uvicorn
+pydantic
+python-dotenv

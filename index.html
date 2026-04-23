@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reelwise</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0e; --surface: #141416; --surface2: #1c1c20;
+    --border: #2a2a30; --gold: #c9a84c; --gold-dim: #8a6f30;
+    --text: #e8e4dc; --muted: #7a7870;
+    --user-bg: #1e1c2e; --user-border: #3d3860; --radius: 16px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-weight: 300; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; border-bottom: 1px solid var(--border); background: var(--surface); position: relative; z-index: 10; flex-shrink: 0; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.5rem; color: var(--gold); letter-spacing: 0.04em; }
+  .logo span { color: var(--muted); font-size: 0.75rem; font-family: 'DM Sans', sans-serif; font-weight: 300; letter-spacing: 0.12em; text-transform: uppercase; display: block; margin-top: -2px; }
+  .reset-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 14px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  .chat-area { flex: 1; overflow-y: auto; padding: 28px 20px; display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth; position: relative; z-index: 1; }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .message-row { display: flex; gap: 12px; max-width: 760px; margin: 0 auto; width: 100%; animation: fadeUp 0.3s ease; }
+  .message-row.user { flex-direction: row-reverse; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; margin-top: 2px; }
+  .avatar.bot { background: linear-gradient(135deg, #2a2318, #3d3020); border: 1px solid var(--gold-dim); color: var(--gold); }
+  .avatar.user-av { background: var(--user-bg); border: 1px solid var(--user-border); color: #9b97c4; }
+
+  .bubble { padding: 12px 16px; border-radius: var(--radius); line-height: 1.65; font-size: 0.93rem; max-width: calc(100% - 50px); }
+  .bubble.bot { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; color: var(--text); }
+  .bubble.user { background: var(--user-bg); border: 1px solid var(--user-border); border-bottom-right-radius: 4px; color: #c8c5e8; }
+
+  .bot-col { display: flex; flex-direction: column; gap: 10px; max-width: calc(100% - 50px); }
+
+  .movie-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: fadeUp 0.4s ease both; }
+  .card-header { display: flex; gap: 16px; padding: 18px; border-bottom: 1px solid var(--border); }
+  .poster { width: 72px; height: 108px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: var(--surface2); }
+  .poster-placeholder { width: 72px; height: 108px; border-radius: 8px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; }
+  .card-meta { flex: 1; min-width: 0; }
+  .card-title { font-family: 'DM Serif Display', serif; font-size: 1.15rem; color: var(--text); line-height: 1.2; margin-bottom: 4px; }
+  .card-year-genre { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 8px; }
+  .card-rating { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: var(--gold); font-weight: 500; }
+  .card-crew { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .card-pitch { padding: 14px 18px; font-size: 0.88rem; line-height: 1.7; color: #ccc8be; font-style: italic; border-bottom: 1px solid var(--border); }
+  .card-actions { padding: 12px 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .card-btn { font-family: 'DM Sans', sans-serif; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 7px 14px; border-radius: 6px; cursor: pointer; border: none; transition: all 0.2s; font-weight: 500; }
+  .card-btn.primary { background: var(--gold); color: #1a1400; }
+  .card-btn.primary:hover { background: #d4b05a; }
+  .card-btn.secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .card-btn.secondary:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  .typing-indicator { display: flex; gap: 5px; align-items: center; padding: 14px 16px; }
+  .typing-indicator span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+  .input-area { padding: 16px 20px 20px; border-top: 1px solid var(--border); background: var(--surface); position: relative; z-index: 10; flex-shrink: 0; }
+  .input-row { display: flex; gap: 10px; max-width: 760px; margin: 0 auto; align-items: flex-end; }
+  textarea { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.93rem; font-weight: 300; padding: 12px 16px; resize: none; min-height: 48px; max-height: 140px; line-height: 1.5; transition: border-color 0.2s; outline: none; }
+  textarea:focus { border-color: var(--gold-dim); }
+  textarea::placeholder { color: var(--muted); }
+  .send-btn { width: 46px; height: 46px; background: var(--gold); border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s, transform 0.1s; color: #1a1400; }
+  .send-btn:hover { background: #d4b05a; }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; }
+  .send-btn svg { width: 18px; height: 18px; }
+
+  .welcome { max-width: 760px; margin: 40px auto 0; width: 100%; animation: fadeUp 0.5s ease; }
+  .welcome h2 { font-family: 'DM Serif Display', serif; font-size: 1.8rem; color: var(--text); margin-bottom: 8px; }
+  .welcome p { color: var(--muted); font-size: 0.93rem; line-height: 1.6; margin-bottom: 20px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .suggestion { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 7px 14px; font-size: 0.83rem; color: var(--muted); cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .suggestion:hover { border-color: var(--gold-dim); color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Reelwise<span>AI Movie Recommender</span></div>
+  <button class="reset-btn" onclick="resetChat()">New session</button>
+</header>
+
+<div class="chat-area" id="chatArea">
+  <div class="welcome" id="welcome">
+    <h2>What are you in the mood for?</h2>
+    <p>Tell me what you feel like watching — genre, mood, or vibe. I'll ask what you've already seen before suggesting anything.</p>
+    <div class="suggestions">
+      <div class="suggestion" onclick="fillInput(this)">Something to make me cry</div>
+      <div class="suggestion" onclick="fillInput(this)">Fast-paced action, minimal plot</div>
+      <div class="suggestion" onclick="fillInput(this)">Mind-bending sci-fi</div>
+      <div class="suggestion" onclick="fillInput(this)">Cozy comfort watch</div>
+      <div class="suggestion" onclick="fillInput(this)">Dark psychological thriller</div>
+    </div>
+  </div>
+</div>
+
+<div class="input-area">
+  <div class="input-row">
+    <textarea id="msgInput" placeholder="Describe what you want to watch..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const chatArea = document.getElementById('chatArea');
+const input = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+let isLoading = false;
+
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function fillInput(el) { input.value = el.textContent; autoResize(input); input.focus(); }
+function hideWelcome() { const w = document.getElementById('welcome'); if (w) w.remove(); }
+function scrollBottom() { chatArea.scrollTop = chatArea.scrollHeight; }
+
+function appendUserMsg(text) {
+  hideWelcome();
+  const row = document.createElement('div');
+  row.className = 'message-row user';
+  row.innerHTML = `<div class="avatar user-av">U</div><div class="bubble user">${text}</div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function appendTyping() {
+  hideWelcome();
+  const row = document.createElement('div');
+  row.id = 'typing';
+  row.className = 'message-row bot';
+  row.innerHTML = `<div class="avatar bot">🎬</div><div class="bubble bot"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+function appendBotText(text) {
+  const row = document.createElement('div');
+  row.className = 'message-row bot';
+  row.innerHTML = `<div class="avatar bot">🎬</div><div class="bubble bot">${text}</div>`;
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+function buildCard(rec) {
+  const m = rec.movie;
+  const posterHtml = m.poster
+    ? `<img class="poster" src="https://image.tmdb.org/t/p/w185${m.poster}" alt="${m.title}" onerror="this.outerHTML='<div class=poster-placeholder>🎬</div>'">`
+    : `<div class="poster-placeholder">🎬</div>`;
+
+  const card = document.createElement('div');
+  card.className = 'movie-card';
+  card.innerHTML = `
+    <div class="card-header">
+      ${posterHtml}
+      <div class="card-meta">
+        <div class="card-title">${m.title}</div>
+        <div class="card-year-genre">${m.year} · ${m.genres}</div>
+        <div class="card-rating">★ ${m.rating.toFixed(1)} / 10</div>
+        <div class="card-crew">
+          ${m.director ? `<div>Dir. ${m.director}</div>` : ''}
+          ${m.cast ? `<div>${m.cast}</div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="card-pitch">"${rec.description}"</div>
+    <div class="card-actions">
+      ${m.tmdb_url ? `<a href="${m.tmdb_url}" target="_blank" style="text-decoration:none"><button class="card-btn primary">View on TMDB</button></a>` : ''}
+      <button class="card-btn secondary" onclick="sendText('I\\'ve already seen ${m.title.replace(/'/g,"\\'")}')">Already seen it</button>
+      <button class="card-btn secondary" onclick="sendText('Recommend something different')">Different pick</button>
+    </div>`;
+  return card;
+}
+
+function appendRecommendations(message, recommendations) {
+  const row = document.createElement('div');
+  row.className = 'message-row bot';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = '🎬';
+
+  const col = document.createElement('div');
+  col.className = 'bot-col';
+
+  if (message) {
+    const intro = document.createElement('div');
+    intro.className = 'bubble bot';
+    intro.textContent = message;
+    col.appendChild(intro);
+  }
+
+  recommendations.forEach((rec, i) => {
+    const card = buildCard(rec);
+    card.style.animationDelay = `${i * 0.1}s`;
+    col.appendChild(card);
+  });
+
+  row.appendChild(avatar);
+  row.appendChild(col);
+  chatArea.appendChild(row);
+  scrollBottom();
+}
+
+async function sendText(text) { input.value = text; await sendMessage(); }
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  isLoading = true;
+  sendBtn.disabled = true;
+  input.value = '';
+  input.style.height = 'auto';
+
+  appendUserMsg(text);
+  appendTyping();
+
+  try {
+    const res = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text }),
+    });
+    const data = await res.json();
+    removeTyping();
+
+    if (data.type === 'recommendation' && data.recommendations?.length) {
+      appendRecommendations(data.message, data.recommendations);
+    } else {
+      appendBotText(data.message || 'Something went wrong.');
+    }
+  } catch (e) {
+    removeTyping();
+    appendBotText('Connection error. Make sure the server is running.');
+  }
+
+  isLoading = false;
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+async function resetChat() {
+  await fetch('/reset', { method: 'POST' });
+  chatArea.innerHTML = '';
+  const welcome = document.createElement('div');
+  welcome.className = 'welcome';
+  welcome.id = 'welcome';
+  welcome.innerHTML = `
+    <h2>What are you in the mood for?</h2>
+    <p>Tell me what you feel like watching — genre, mood, or vibe. I'll ask what you've already seen before suggesting anything.</p>
+    <div class="suggestions">
+      <div class="suggestion" onclick="fillInput(this)">Something to make me cry</div>
+      <div class="suggestion" onclick="fillInput(this)">Fast-paced action, minimal plot</div>
+      <div class="suggestion" onclick="fillInput(this)">Mind-bending sci-fi</div>
+      <div class="suggestion" onclick="fillInput(this)">Cozy comfort watch</div>
+      <div class="suggestion" onclick="fillInput(this)">Dark psychological thriller</div>
+    </div>`;
+  chatArea.appendChild(welcome);
+  input.focus();
+}
+
+input.focus();
+</script>
+</body>
+</html>
